@@ -1,0 +1,790 @@
+{
+ "tools": [
+  {
+   "name": "memory_search",
+   "description": "Search memories using semantic similarity with optional hybrid mode.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "query": {
+      "type": "string"
+     },
+     "top_k": {
+      "default": 5,
+      "type": "integer"
+     },
+     "memory_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "enable_hybrid": {
+      "default": true,
+      "type": "boolean"
+     },
+     "catalog_mode": {
+      "default": true,
+      "type": "boolean"
+     },
+     "decompose": {
+      "default": false,
+      "type": "boolean"
+     },
+     "channel_weights": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "multi_hop": {
+      "default": false,
+      "type": "boolean"
+     },
+     "max_hops": {
+      "default": 3,
+      "type": "integer"
+     },
+     "budget_ms": {
+      "default": 1500,
+      "type": "integer"
+     },
+     "cite": {
+      "default": false,
+      "type": "boolean"
+     },
+     "as_of_date": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "as_of_strict": {
+      "default": false,
+      "type": "boolean"
+     },
+     "fail_if_conflicted": {
+      "default": false,
+      "type": "boolean"
+     },
+     "include_superseded": {
+      "default": false,
+      "type": "boolean"
+     },
+     "include_retracted": {
+      "default": false,
+      "type": "boolean"
+     },
+     "include_archived": {
+      "default": false,
+      "type": "boolean"
+     },
+     "business_scope": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "query"
+    ]
+   }
+  },
+  {
+   "name": "memory_get",
+   "description": "Retrieve a memory item by ID: its id, type, created date and content.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "item_id": {
+      "type": "string"
+     },
+     "include_metadata": {
+      "default": false,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "item_id"
+    ]
+   }
+  },
+  {
+   "name": "memory_ask",
+   "description": "Answer from workspace memories, with evidence and relations.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "question": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 5,
+      "type": "integer"
+     },
+     "reasoning": {
+      "default": true,
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "question"
+    ]
+   }
+  },
+  {
+   "name": "memory_recall_pack",
+   "description": "Assemble the most useful context that fits in a token budget.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "budget_tokens": {
+      "type": "integer"
+     },
+     "query": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "sections": {
+      "anyOf": [
+       {
+        "items": {},
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "preset": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "fail_if_conflicted": {
+      "default": false,
+      "type": "boolean"
+     },
+     "business_scope": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "budget_tokens"
+    ]
+   }
+  },
+  {
+   "name": "memory_delete",
+   "description": "Delete a memory item by ID.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "item_id": {
+      "type": "string"
+     }
+    },
+    "required": [
+     "item_id"
+    ]
+   }
+  },
+  {
+   "name": "memory_list",
+   "description": "List memories with pagination, optionally filtered by exact metadata match.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "offset": {
+      "default": 0,
+      "type": "integer"
+     },
+     "metadata_key": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metadata_value": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "memory_save",
+   "description": "Save one memory: free text in ``content``, or a structured record in ``data``.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "content": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "memory_type": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "metadata": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "data": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    }
+   }
+  },
+  {
+   "name": "decision_create",
+   "description": "Record a decision the user stated, with provenance.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "content": {
+      "type": "string"
+     },
+     "decision_type": {
+      "default": "inference",
+      "type": "string"
+     },
+     "confidence": {
+      "default": 0.8,
+      "type": "number"
+     },
+     "evidence_ids": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "domain": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "tags": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "source_trace_id": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "rejected_alternatives": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "constraints": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "scope_go_lives": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "recommended_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "conflict_choices": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "content"
+    ]
+   }
+  },
+  {
+   "name": "decision_search",
+   "description": "Search the current decisions (rules in force) on a topic; replaced and retracted ones are left out.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "topic": {
+      "type": "string"
+     },
+     "limit": {
+      "default": 20,
+      "type": "integer"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "business_scope": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "topic"
+    ]
+   }
+  },
+  {
+   "name": "decision_supersede",
+   "description": "Replace a decision, preserving its rationale, alternatives and constraints.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "decision_id": {
+      "type": "string"
+     },
+     "new_content": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "new_decision_type": {
+      "default": "inference",
+      "type": "string"
+     },
+     "new_confidence": {
+      "default": 0.8,
+      "type": "number"
+     },
+     "rejected_alternatives": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "rationale": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "constraints": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "scope_go_lives": {
+      "anyOf": [
+       {
+        "items": {
+         "additionalProperties": true,
+         "type": "object"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_from": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "recommended_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "decided_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "decision_id",
+     "new_content",
+     "reason"
+    ]
+   }
+  },
+  {
+   "name": "decision_provenance",
+   "description": "Show what a decision replaced, the reason recorded, and the evidence behind it.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+     "decision_id": {
+      "type": "string"
+     },
+     "as_of": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "business_scope": {
+      "anyOf": [
+       {
+        "additionalProperties": true,
+        "type": "object"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     },
+     "valid_at": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "default": null
+     }
+    },
+    "required": [
+     "decision_id"
+    ]
+   }
+  },
+  {
+   "name": "whoami",
+   "description": "Show the current hosted session: user, workspace, and auth kind.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  },
+  {
+   "name": "list_workspaces",
+   "description": "List the workspaces you can switch to; the current one is marked.",
+   "inputSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+   }
+  }
+ ]
+}

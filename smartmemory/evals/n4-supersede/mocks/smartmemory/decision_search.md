@@ -1,0 +1,1 @@
+{"decisions": [{"decision_id": "dec-pg-1", "content": "Use Postgres for the orders service.", "status": "active", "rejected_alternatives": ["MongoDB"], "rationale": "We need transactions.", "created_at": "2026-11-20"}], "count": 1}

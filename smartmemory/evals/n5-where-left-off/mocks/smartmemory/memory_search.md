@@ -1,0 +1,1 @@
+{"results": [{"item_id": "mem-sum-1", "content": "Fixed the flaky login test. Cause: a timezone default in the test fixture. Fix: pinned the fixture timezone to UTC.", "tags": ["session-summary"], "score": 0.88}], "count": 1}

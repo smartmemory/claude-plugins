@@ -1,0 +1,1 @@
+{"results": [{"item_id": "mem-pnpm-1", "content": "The user prefers pnpm over npm for every JavaScript project.", "score": 0.93}, {"item_id": "mem-node-2", "content": "The user runs Node 22 on their laptop.", "score": 0.41}], "count": 2}

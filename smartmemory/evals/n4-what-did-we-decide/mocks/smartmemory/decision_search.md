@@ -1,0 +1,1 @@
+{"decisions": [{"decision_id": "dec-crdb-2", "content": "Use CockroachDB for the orders service.", "status": "active", "supersedes": "dec-pg-1", "rationale": "Postgres cannot scale writes across regions for us.", "created_at": "2026-12-03"}], "count": 1}

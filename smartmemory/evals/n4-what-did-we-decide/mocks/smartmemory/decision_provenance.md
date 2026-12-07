@@ -1,0 +1,1 @@
+{"decision_id": "dec-crdb-2", "replaced": [{"decision_id": "dec-pg-1", "content": "Use Postgres for the orders service.", "rationale": "We need transactions."}], "reason": "Postgres cannot scale writes across regions for us.", "evidence": []}
