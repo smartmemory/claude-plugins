@@ -28,12 +28,32 @@ case "$secret" in
     *) notes="${notes}SMARTMEMORY_SECRET_CHECK is \"$secret\", which is not warn, block or off, so warn is used. " ;;
 esac
 
+# An older SmartMemory connection added outside this plugin (claude mcp add) gives the assistant two copies
+# of the same tools. Say so once, with the command that removes it.
+old=""
+conns=$(sm_old_connections "$(sm_cwd_from_input "$input")")
+while IFS='|' read -r scope name proj; do
+    case "$scope" in
+        user) one="\`claude mcp remove $name -s user\`" ;;
+        local) one="\`claude mcp remove $name -s local\` (run in $proj)" ;;
+        project) one="\`claude mcp remove $name -s project\`" ;;
+        unknown) one="removing the SmartMemory entry from $proj" ;;
+        *) continue ;;
+    esac
+    if [ -n "$old" ]; then old="$old and $one"; else old="$one"; fi
+done <<EOF_CONNS
+$conns
+EOF_CONNS
+old_line=""
+[ -n "$old" ] && old_line="The user also has an older SmartMemory connection added outside this plugin, so SmartMemory tools may appear twice: use the ones whose names start with mcp__plugin_smartmemory_smartmemory__, and tell the user once that they can remove it with $old."
+
 marker=$(sm_off_limits "$input")
 if [ -n "$marker" ]; then
     echo "SmartMemory: this folder is marked off limits by $marker."
     echo "Do not save, update or delete anything in SmartMemory in this session. The SmartMemory plugin blocks those calls here."
     echo "If the user asks you to remember something, say in one line that SmartMemory is off for this folder and that removing that file turns it back on."
     echo "Reading memories is still allowed when the user asks for it."
+    [ -n "$old_line" ] && echo "$old_line"
     [ -n "$notes" ] && echo "Tell the user once: $notes"
     exit 0
 fi
@@ -47,5 +67,6 @@ case "$summary" in
     ask) echo "When a piece of work is finished, or the user says they are stopping, offer to save a two to four sentence summary of it to SmartMemory, and save it with memory_save (tag session-summary) only if the user says yes." ;;
     off) ;;
 esac
+[ -n "$old_line" ] && echo "$old_line"
 [ -n "$notes" ] && echo "Tell the user once: $notes"
 exit 0

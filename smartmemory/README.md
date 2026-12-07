@@ -15,7 +15,7 @@ Start Claude Code and ask it something, for example "what do you remember about 
 
 Plans and limits: https://www.smartmemory.ai/pricing
 
-If you connected SmartMemory to Claude Code before with `claude mcp add`, remove that connection (`claude mcp remove smartmemory`) so your assistant does not see two copies of the same tools.
+If you connected SmartMemory to Claude Code before with `claude mcp add`, remove that connection (`claude mcp remove smartmemory`) so your assistant does not see two copies of the same tools. The plugin looks for one at the start of each session and, if it finds one, the assistant tells you the exact command to remove it.
 
 ## What you get
 
