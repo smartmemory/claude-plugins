@@ -43,7 +43,7 @@ SM_URL_RE='"url"[[:space:]]*:[[:space:]]*"https://mcp\.smartmemory\.ai/mcp/?"'
 
 # sm_servers_in <file> <top scope>: print "scope|name|project" for each server with the SmartMemory address
 # in a Claude Code config file (.claude.json or .mcp.json, as Claude Code writes them, two-space indented).
-# Top-level servers get <top scope>; servers under "projects" get "local" and their project folder.
+# Top-level servers get <top scope>, and servers under "projects" get "local" and their project folder.
 sm_servers_in() {
     [ -f "$1" ] || return 0
     awk -v top="$2" -v re="$SM_URL_RE" '

@@ -547,7 +547,7 @@
   },
   {
    "name": "decision_search",
-   "description": "Search the current decisions (rules in force) on a topic; replaced and retracted ones are left out.",
+   "description": "Search the current decisions (rules in force) on a topic. Replaced and retracted ones are left out.",
    "inputSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -779,7 +779,7 @@
   },
   {
    "name": "list_workspaces",
-   "description": "List the workspaces you can switch to; the current one is marked.",
+   "description": "List the workspaces you can switch to. The current one is marked.",
    "inputSchema": {
     "type": "object",
     "additionalProperties": false,
