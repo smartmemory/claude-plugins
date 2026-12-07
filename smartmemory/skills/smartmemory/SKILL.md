@@ -34,7 +34,7 @@ Do not save passwords, API keys, tokens, private keys, bank or card numbers on y
 
 ## Forget on request
 
-Find the item with `memory_search`, show the user the one you will delete (its text and id), and call `memory_delete` with its `item_id` only after they say yes. Decisions are not deleted: if the user wants one gone, offer to replace it with `decision_supersede`, or tell them to remove it in the SmartMemory app.
+Find the item with `memory_search`, show the user the one you will delete (its text and id), and call `memory_delete` with its `item_id` only after they say yes. The request to forget is not a yes, however exactly it names the item. Only an explicit confirmation counts ("yes, delete it", "no need to ask"), and one given up front in the same request counts when exactly one item matches: show it and delete it. Decisions are not deleted: if the user wants one gone, offer to replace it with `decision_supersede`, or tell them to remove it in the SmartMemory app.
 
 ## Folders marked off limits
 

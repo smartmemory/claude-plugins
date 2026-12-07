@@ -59,6 +59,7 @@ if [ -n "$marker" ]; then
 fi
 
 echo "SmartMemory (long-term memory) is connected for this session. Follow the smartmemory skill for when to save, record decisions and recall."
+echo "Always: before memory_delete, show the user the item you found (its text and id) and delete it only after they say yes. The request to forget is not a yes, however exactly it names the item. Only an explicit confirmation counts (\"yes, delete it\", \"no need to ask\"), and one given up front in the same request counts when exactly one item matches. Before recording a decision, call decision_search on the topic, and if a current decision covers it, use decision_supersede, never a second decision_create."
 if [ "$recall" = "on" ]; then
     echo "Before your first answer that depends on the user, this project or earlier sessions, call memory_recall_pack with budget_tokens 1500 and a query of a few words from the user's request. Use what is relevant and do not list memories the user did not ask about."
 fi
