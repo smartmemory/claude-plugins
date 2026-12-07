@@ -1,0 +1,10 @@
+{
+  "name": "smartmemory",
+  "version": "0.1.0",
+  "description": "Long-term memory for Claude Code: your assistant remembers your preferences, records your decisions with what they replaced, and picks up where your last session left off. Signs in to your own SmartMemory account.",
+  "author": {
+    "name": "SmartMemory"
+  },
+  "homepage": "https://docs.smartmemory.ai",
+  "keywords": ["memory", "decisions", "recall", "mcp"]
+}

@@ -1,0 +1,85 @@
+# SmartMemory for Claude Code
+
+Long-term memory for your Claude Code sessions. Tell your assistant a preference once and later sessions know it. State a decision and it is kept as a decision, with what you turned down and why. Change it later and SmartMemory keeps the old one as history, so "what did we decide about X" gets the current answer and what it replaced. Start a new session and your assistant can pick up where the last one left off.
+
+Everything is stored in your own SmartMemory account. The plugin sends nothing anywhere else and collects no usage data.
+
+## Install
+
+```
+claude plugin marketplace add smartmemory/claude-plugins
+claude plugin install smartmemory@smartmemory
+```
+
+Start Claude Code and ask it something, for example "what do you remember about me?". The first time, a browser tab opens: sign in to SmartMemory (or create a free account) and approve the connection. That is the only setup step. If the tab does not open, run `/mcp`, pick `smartmemory` and sign in from there.
+
+Plans and limits: https://www.smartmemory.ai/pricing
+
+If you connected SmartMemory to Claude Code before with `claude mcp add`, remove that connection (`claude mcp remove smartmemory`) so your assistant does not see two copies of the same tools.
+
+## What you get
+
+- Just talk. "I prefer pnpm", "we decided to use Postgres for orders because we need transactions", "what did we decide about the orders database?", "where did we leave off?". The assistant saves, records decisions and answers from your memory on its own.
+- `/smartmemory:remember <text>` saves something now. A decision is recorded as a decision.
+- `/smartmemory:recall [question]` answers from your memory. With no question it loads what is relevant to this project and your last session.
+- `/smartmemory:forget <text>` shows you the matching memory and deletes it after you say yes.
+- `/smartmemory:whoami` shows which account and workspace this session saves to.
+
+At the start of each session a short note reminds the assistant to load what it knows about the project before its first answer, and to save a short summary when a piece of work is done.
+
+## Folders that stay out of your memory
+
+Put an empty file named `.smartmemory-off` in a folder:
+
+```
+touch .smartmemory-off
+```
+
+In that folder and every folder under it, nothing is saved, changed or deleted in SmartMemory. This is checked on your computer before any save goes out, so it holds even if the assistant forgets. Delete the file to turn SmartMemory back on there.
+
+## Secrets are not saved
+
+The assistant is told never to save passwords, keys or tokens. The plugin also checks every save on your computer and refuses ones that contain something shaped like an API key, access token or private key. It offers to save where the secret is kept instead.
+
+## Settings
+
+Two settings, set as environment variables in your Claude Code settings file (`~/.claude/settings.json`, in its `env` section), for example:
+
+```json
+{
+  "env": {
+    "SMARTMEMORY_RECALL_AT_START": "on",
+    "SMARTMEMORY_SESSION_SUMMARY": "ask"
+  }
+}
+```
+
+| Setting | Values | Default | What it does |
+|---|---|---|---|
+| `SMARTMEMORY_RECALL_AT_START` | `on`, `off` | `on` | `on`: the assistant loads what it knows about this project before its first answer in a session |
+| `SMARTMEMORY_SESSION_SUMMARY` | `auto`, `ask`, `off` | `auto` | When a piece of work is done: `auto` saves a short summary, `ask` offers to save it first, `off` never does |
+
+## What runs on your computer
+
+Two small shell scripts, both readable in the `hooks` folder:
+
+- `session-start.sh` prints the short note above at the start of a session. It reads only your two settings and looks for a `.smartmemory-off` file.
+- `guard.sh` runs before each SmartMemory save, change or delete and refuses it in an off-limits folder or when it looks like a secret.
+
+Neither script connects to the network. All memory calls go through the `smartmemory` connection to your own account at `https://mcp.smartmemory.ai/mcp`.
+
+## SmartMemory Lite
+
+This plugin connects to the SmartMemory service. If you run SmartMemory Lite on your own computer, its own setup (`sm setup`) already connects Claude Code and captures your sessions automatically, so you do not need this plugin.
+
+## Uninstall
+
+```
+claude plugin uninstall smartmemory@smartmemory
+```
+
+Your memories stay in your account. Manage or delete them in the SmartMemory app.
+
+## Changes
+
+- 0.1.0: first draft. Connection to the SmartMemory service, a usage guide for the assistant, four commands, a session-start note and a local guard for off-limits folders and secrets.

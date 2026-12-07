@@ -9,6 +9,11 @@
       "name": "smartmemory-gtm",
       "source": "./smartmemory-gtm",
       "description": "Work SmartMemory prospects in Ensemble: research, draft, log touches, see your pipeline."
+    },
+    {
+      "name": "smartmemory",
+      "source": "./smartmemory",
+      "description": "Long-term memory for Claude Code: preferences, decisions with what they replaced, and where your last session left off, in your own SmartMemory account."
     }
   ]
 }

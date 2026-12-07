@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "smartmemory": {
+      "type": "http",
+      "url": "https://mcp.smartmemory.ai/mcp"
+    }
+  }
+}

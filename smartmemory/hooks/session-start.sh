@@ -1,0 +1,44 @@
+#!/bin/sh
+# SmartMemory plugin, SessionStart hook. Prints a few lines that Claude Code adds to the session's context.
+# It does not call SmartMemory itself: the recall it asks for is the assistant's own call through the
+# signed-in connection. Settings (environment variables, set in Claude Code's settings.json "env"):
+#   SMARTMEMORY_RECALL_AT_START  on (default) | off
+#   SMARTMEMORY_SESSION_SUMMARY  auto (default) | ask | off
+# A .smartmemory-off file in this folder or any parent turns saving off here.
+. "$(dirname "$0")/lib.sh"
+
+input=$(cat)
+notes=""
+
+recall="${SMARTMEMORY_RECALL_AT_START:-on}"
+case "$recall" in
+    on|off) ;;
+    *) notes="${notes}SMARTMEMORY_RECALL_AT_START is \"$recall\", which is not on or off, so on is used. "; recall=on ;;
+esac
+summary="${SMARTMEMORY_SESSION_SUMMARY:-auto}"
+case "$summary" in
+    auto|ask|off) ;;
+    *) notes="${notes}SMARTMEMORY_SESSION_SUMMARY is \"$summary\", which is not auto, ask or off, so auto is used. "; summary=auto ;;
+esac
+
+marker=$(sm_off_limits "$input")
+if [ -n "$marker" ]; then
+    echo "SmartMemory: this folder is marked off limits by $marker."
+    echo "Do not save, update or delete anything in SmartMemory in this session. The SmartMemory plugin blocks those calls here."
+    echo "If the user asks you to remember something, say in one line that SmartMemory is off for this folder and that removing that file turns it back on."
+    echo "Reading memories is still allowed when the user asks for it."
+    [ -n "$notes" ] && echo "Tell the user once: $notes"
+    exit 0
+fi
+
+echo "SmartMemory (long-term memory) is connected for this session. Follow the smartmemory skill for when to save, record decisions and recall."
+if [ "$recall" = "on" ]; then
+    echo "Before your first answer that depends on the user, this project or earlier sessions, call memory_recall_pack with budget_tokens 1500 and a query of a few words from the user's request. Use what is relevant and do not list memories the user did not ask about."
+fi
+case "$summary" in
+    auto) echo "When a piece of work is finished, or the user says they are stopping, save one summary with memory_save: two to four sentences on what was done, the cause of any problem, the fix and what is left, with the tag session-summary. Once per piece of work, not every turn. Say in one line that you saved it." ;;
+    ask) echo "When a piece of work is finished, or the user says they are stopping, offer to save a two to four sentence summary of it to SmartMemory, and save it with memory_save (tag session-summary) only if the user says yes." ;;
+    off) ;;
+esac
+[ -n "$notes" ] && echo "Tell the user once: $notes"
+exit 0
