@@ -12,5 +12,10 @@
     "recall",
     "mcp"
   ],
-  "privacyPolicyUrl": "https://www.smartmemory.ai/privacy"
+  "privacyPolicyUrl": "https://www.smartmemory.ai/privacy",
+  "network": {
+    "hosts": [
+      "mcp.smartmemory.ai"
+    ]
+  }
 }
