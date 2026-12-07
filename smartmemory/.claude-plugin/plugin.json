@@ -6,5 +6,11 @@
     "name": "SmartMemory"
   },
   "homepage": "https://docs.smartmemory.ai",
-  "keywords": ["memory", "decisions", "recall", "mcp"]
+  "keywords": [
+    "memory",
+    "decisions",
+    "recall",
+    "mcp"
+  ],
+  "privacyPolicyUrl": "https://www.smartmemory.ai/privacy"
 }
