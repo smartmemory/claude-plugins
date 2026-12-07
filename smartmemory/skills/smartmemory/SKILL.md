@@ -14,9 +14,9 @@ SmartMemory is the user's own long-term memory. It is reached through the `smart
 - Do not save small talk, things that only matter in this turn, or the content of files the user can read again.
 - `memory_type='pending'` stores text exactly as given with no extraction. Use it only when the user asks for a word-for-word note.
 
-## Never save secrets
+## Passwords and keys
 
-Never save passwords, API keys, tokens, private keys, bank or card numbers, or anything the user calls private. Say in one line that you did not save it and offer to save where it is kept instead ("your OpenAI key is in your password manager"). A local guard in this plugin also refuses saves that look like keys, and it shows you why.
+Do not save passwords, API keys, tokens, private keys, bank or card numbers on your own initiative. When the user asks you to save one, save it as asked and say in one line that it looks like a password or key and that they may want it kept in a password manager instead, with only a pointer in memory ("your OpenAI key is in your password manager"). The plugin's local check (the user's `SMARTMEMORY_SECRET_CHECK` setting) may add a line telling you the same, or refuse the save. When it refuses, tell the user it was not saved and offer to save the pointer instead.
 
 ## Decisions are records, not notes
 

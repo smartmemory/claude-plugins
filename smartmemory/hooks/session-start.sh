@@ -4,6 +4,7 @@
 # signed-in connection. Settings (environment variables, set in Claude Code's settings.json "env"):
 #   SMARTMEMORY_RECALL_AT_START  on (default) | off
 #   SMARTMEMORY_SESSION_SUMMARY  auto (default) | ask | off
+#   SMARTMEMORY_SECRET_CHECK     warn (default) | block | off   (read by guard.sh, only checked here)
 # A .smartmemory-off file in this folder or any parent turns saving off here.
 . "$(dirname "$0")/lib.sh"
 
@@ -19,6 +20,12 @@ summary="${SMARTMEMORY_SESSION_SUMMARY:-auto}"
 case "$summary" in
     auto|ask|off) ;;
     *) notes="${notes}SMARTMEMORY_SESSION_SUMMARY is \"$summary\", which is not auto, ask or off, so auto is used. "; summary=auto ;;
+esac
+
+secret="${SMARTMEMORY_SECRET_CHECK:-warn}"
+case "$secret" in
+    warn|block|off) ;;
+    *) notes="${notes}SMARTMEMORY_SECRET_CHECK is \"$secret\", which is not warn, block or off, so warn is used. " ;;
 esac
 
 marker=$(sm_off_limits "$input")

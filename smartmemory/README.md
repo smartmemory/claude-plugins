@@ -37,19 +37,28 @@ touch .smartmemory-off
 
 In that folder and every folder under it, nothing is saved, changed or deleted in SmartMemory. This is checked on your computer before any save goes out, so it holds even if the assistant forgets. Delete the file to turn SmartMemory back on there.
 
-## Secrets are not saved
+## Passwords and keys
 
-The assistant is told never to save passwords, keys or tokens. The plugin also checks every save on your computer and refuses ones that contain something shaped like an API key, access token or private key. It offers to save where the secret is kept instead.
+The assistant does not save passwords, keys or tokens on its own. If you ask it to, the plugin checks the save on your computer first, and the setting `SMARTMEMORY_SECRET_CHECK` decides what happens when the text looks like an API key, access token, private key or a written-out password:
+
+| Value | What happens |
+|---|---|
+| `warn` (default) | The save goes through, and the assistant tells you it looks like a secret and that you may want it removed |
+| `block` | The save is refused, and the assistant offers to save where the secret is kept instead |
+| `off` | No check |
+
+A folder marked off limits (above) is always refused, whatever this setting says.
 
 ## Settings
 
-Two settings, set as environment variables in your Claude Code settings file (`~/.claude/settings.json`, in its `env` section), for example:
+Three settings, set as environment variables in your Claude Code settings file (`~/.claude/settings.json`, in its `env` section), for example:
 
 ```json
 {
   "env": {
     "SMARTMEMORY_RECALL_AT_START": "on",
-    "SMARTMEMORY_SESSION_SUMMARY": "ask"
+    "SMARTMEMORY_SESSION_SUMMARY": "ask",
+    "SMARTMEMORY_SECRET_CHECK": "warn"
   }
 }
 ```
@@ -58,13 +67,14 @@ Two settings, set as environment variables in your Claude Code settings file (`~
 |---|---|---|---|
 | `SMARTMEMORY_RECALL_AT_START` | `on`, `off` | `on` | `on`: the assistant loads what it knows about this project before its first answer in a session |
 | `SMARTMEMORY_SESSION_SUMMARY` | `auto`, `ask`, `off` | `auto` | When a piece of work is done: `auto` saves a short summary, `ask` offers to save it first, `off` never does |
+| `SMARTMEMORY_SECRET_CHECK` | `warn`, `block`, `off` | `warn` | What the local check does with a save that looks like a password or key (see "Passwords and keys") |
 
 ## What runs on your computer
 
 Two small shell scripts, both readable in the `hooks` folder:
 
-- `session-start.sh` prints the short note above at the start of a session. It reads only your two settings and looks for a `.smartmemory-off` file.
-- `guard.sh` runs before each SmartMemory save, change or delete and refuses it in an off-limits folder or when it looks like a secret.
+- `session-start.sh` prints the short note above at the start of a session. It reads only your settings, looks for a `.smartmemory-off` file, and looks in your Claude Code configuration files for an older SmartMemory connection.
+- `guard.sh` runs before each SmartMemory save, change or delete. It refuses it in an off-limits folder, and checks it for passwords and keys as your `SMARTMEMORY_SECRET_CHECK` setting says.
 
 Neither script connects to the network. All memory calls go through the `smartmemory` connection to your own account at `https://mcp.smartmemory.ai/mcp`.
 
@@ -82,4 +92,4 @@ Your memories stay in your account. Manage or delete them in the SmartMemory app
 
 ## Changes
 
-- 0.1.0: first draft. Connection to the SmartMemory service, a usage guide for the assistant, four commands, a session-start note and a local guard for off-limits folders and secrets.
+- 0.1.0: first draft. Connection to the SmartMemory service, a usage guide for the assistant, four commands, a session-start note and a local guard for off-limits folders. The password and key check is a setting (`SMARTMEMORY_SECRET_CHECK`: `warn` by default, `block` or `off`).

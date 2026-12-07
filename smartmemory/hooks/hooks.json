@@ -1,5 +1,5 @@
 {
-  "description": "SmartMemory: a session-start reminder to load project memory, and a local guard that blocks SmartMemory saves in folders marked off limits and saves that look like keys. Neither hook sends anything over the network.",
+  "description": "SmartMemory: a session-start reminder to load project memory, and a local guard that refuses SmartMemory saves in folders marked off limits and checks saves for passwords and keys (warn, block or off, per the user's setting). Neither hook sends anything over the network.",
   "hooks": {
     "SessionStart": [
       {
