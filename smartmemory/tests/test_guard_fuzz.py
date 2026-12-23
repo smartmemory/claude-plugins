@@ -10,6 +10,7 @@ import random
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -27,6 +28,7 @@ PLAIN += ["\ud83d", "\ude00", "\ude00\ud83d", "\u2028", "\x00", "\x01", "\x7f", 
 SHORT = {"\n": "\\n", "\t": "\\t", "\r": "\\r", "\b": "\\b", "\f": "\\f", '"': '\\"', "\\": "\\\\", "/": "\\/"}
 SAID = {"input": "this call, because", "off": "is off limits in this folder", "folder": "check whether this folder"}
 SAID |= {"text": "check this text", "secret": "looks like it contains"}
+ESCAPE = re.compile(r'\\(?:u[0-9a-fA-F]{4}|["\\/bfnrt])')
 Number = type("Number", (str,), {})  # a number as it was written
 
 
@@ -90,7 +92,7 @@ def judge(text, patterns):
     except ValueError:
         pairs = None
     if not isinstance(pairs, tuple):
-        return False, None, any(p.search(re.sub(r"\\[bfnrt]", " ", text)) for p in patterns)
+        return False, None, any(p.search(ESCAPE.sub(lambda m: json.loads(f'"{m[0]}"'), text)) for p in patterns)
 
     def texts(v, before=""):  # each text by itself, a named one with its name
         if isinstance(v, tuple):
@@ -149,5 +151,6 @@ def runs(awk, count, seed, base):
 
 
 @pytest.mark.parametrize("awk", AWKS)
-def test_the_guard_decides_what_python_would(tmp_path, awk):
-    assert [row for row in runs(awk, COUNT, SEED, tmp_path) if not row[0]] == []
+def test_the_guard_decides_what_python_would(awk):
+    with tempfile.TemporaryDirectory(dir="/tmp") as base:  # always as long, so the seed gives the same input everywhere
+        assert [ascii(row) for row in runs(awk, COUNT, SEED, Path(base)) if not row[0]][:1] == []
