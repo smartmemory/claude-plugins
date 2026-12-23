@@ -90,7 +90,7 @@ def judge(text, patterns):
     except ValueError:
         pairs = None
     if not isinstance(pairs, tuple):
-        return False, None, any(p.search(text) for p in patterns)
+        return False, None, any(p.search(re.sub(r"\\[bfnrt]", " ", text)) for p in patterns)
 
     def texts(v, before=""):  # each text by itself, a named one with its name
         if isinstance(v, tuple):
