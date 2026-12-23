@@ -57,19 +57,18 @@ fi
 [ "$check" = "off" ] && finish
 [ -n "$input" ] || finish
 
-# Drop the hook's own path and id fields so a folder name is never mistaken for a key.
-# One step at a time: in a single pipeline a failing first step would look like an empty, clean input.
+# The text as the user wrote it, without the hook's own path and id fields, so a folder name is never mistaken
+# for a key. What could be read is still looked at when the rest could not.
 body=""
-flat=$(printf '%s' "$input" | tr '\n' ' ') && body=$(printf '%s' "$flat" | sed -E 's/"(cwd|transcript_path|session_id|tool_use_id|agent_transcript_path)"[[:space:]]*:[[:space:]]*"[^"]*"//g') || body=""
-if [ -z "$body" ]; then
-    unchecked "this text for passwords and keys" "check what was sent for secrets, and that the tr and sed commands work on this computer."
-    finish
-fi
+if command -v sm_json >/dev/null 2>&1; then body=$(sm_json text "$input"); else false; fi ||
+    unchecked "this text for passwords and keys" "check what was sent for secrets, and that the awk command works on this computer."
+[ -n "$body" ] || finish
 
 # Shapes of common keys and tokens, each starting at a word boundary.
 KEY_RE='(^|[^A-Za-z0-9_])(sk-[A-Za-z0-9_-]{20,}|sk_(live|test)_[A-Za-z0-9]{16,}|rk_live_[A-Za-z0-9]{16,}|AKIA[0-9A-Z]{16}|ASIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{30,}|xox[abprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{35})|-----BEGIN [A-Z ]*PRIVATE KEY-----'
-# A password written out: "password: ...", "passwd=...", "passphrase: ...".
-PASSWORD_RE='(password|passwd|passphrase)[[:space:]]*[:=][[:space:]]*[^[:space:]]{4,}'
+# A password written out: "password: ...", "passwd=...", "passphrase: ...", or as a named field with its value
+# in quotes or digits: {"password": "..."}.
+PASSWORD_RE='(password|passwd|passphrase)([[:space:]]*[:=][[:space:]]*[^[:space:]]{4,}|\\*["'\''][[:space:]]*[:=][[:space:]]*(\\*["'\''][^"'\'']{4,}|[0-9]{4,}))'
 
 # grep: 0 found, 1 not found, anything else means it did not run.
 printf '%s' "$body" | grep -Eq "$KEY_RE"

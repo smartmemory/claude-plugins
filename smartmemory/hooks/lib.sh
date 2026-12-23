@@ -4,18 +4,116 @@
 # The marker file that turns SmartMemory saves off for a folder and every folder under it.
 SM_OFF_MARKER=".smartmemory-off"
 
-# sm_cwd_from_input <hook json>: the "cwd" field of the hook input, or nothing. Fails when it could not be read.
+# sm_json <cwd|text> <hook json>: read the hook input as JSON, with awk only (no jq, no python).
+#   cwd:  print the hook's own "cwd", with every byte that is not plain written so that printf %b restores it.
+#         Fails when the input has none.
+#   text: print the input with the escapes in its strings undone (a line break becomes a space), so a key or
+#         password looks the way the user wrote it. The hook's own path and id fields are left out, and fields
+#         of the same name inside the data being saved stay in. Fails when the input is not one whole JSON object.
+# A record is what stands between two quotes, so a long text is read in pieces and never character by character.
+sm_json() {
+    printf '%s' "$2" 2>/dev/null | LC_ALL=C awk -v mode="$1" '
+        BEGIN {
+            RS = "\""; ORS = ""
+            split("cwd transcript_path agent_transcript_path session_id tool_use_id", names, " ")
+            for (i in names) own[names[i]] = 1
+        }
+        # The number written as four hex digits, or -1.
+        function hex(s,    i, d, v) {
+            if (length(s) < 4) return -1
+            for (i = 1; i <= 4; i++) {
+                d = index("0123456789abcdef", tolower(substr(s, i, 1)))
+                if (d == 0) return -1
+                v = v * 16 + d - 1
+            }
+            return v
+        }
+        function byte(b) { return sprintf("\\0%03o", b) }
+        # One character given by its number: for the folder its UTF-8 bytes, for the text something to match on.
+        function character(v) {
+            if (mode == "text") {
+                if (v < 33 || v == 127 || v == 160 || v == 8232 || v == 8233) return " "
+                return v < 127 ? sprintf("%c", v) : "?"
+            }
+            if (v == 0) bad = 1
+            if (v >= 55296 && v < 56320) { high = v; return "" }
+            if (high && v >= 56320 && v < 57344) {
+                v = 65536 + (high - 55296) * 1024 + v - 56320
+                high = 0
+            }
+            if (v < 128) return byte(v)
+            if (v < 2048) return byte(192 + int(v / 64)) byte(128 + v % 64)
+            if (v < 65536) return byte(224 + int(v / 4096)) byte(128 + int(v / 64) % 64) byte(128 + v % 64)
+            return byte(240 + int(v / 262144)) byte(128 + int(v / 4096) % 64) byte(128 + int(v / 64) % 64) byte(128 + v % 64)
+        }
+        function put(s) {
+            if (keep) held = held s
+            if (mode == "text" && !drop) print s
+        }
+        # A piece of a string. Returns 1 when it ends in a lone backslash: the quote after it is part of the text.
+        function piece(s,    n, i, c, v, part) {
+            n = split(s, part, /\\/)
+            if (n > 0) put(part[1])
+            for (i = 2; i <= n; i++) {
+                c = substr(part[i], 1, 1)
+                if (c == "") {
+                    if (i == n) { put("\""); return 1 }
+                    put(mode == "cwd" ? "\\\\" : "\\")
+                    put(part[++i])
+                } else if (c == "u") {
+                    v = hex(substr(part[i], 2, 4))
+                    if (v < 0) bad = 1
+                    else put(character(v))
+                    put(substr(part[i], 6))
+                } else {
+                    v = index("btnfr", c)
+                    put(v ? character(substr("0809101213", 2 * v - 1, 2) + 0) : c)
+                    put(substr(part[i], 2))
+                }
+            }
+            return 0
+        }
+        # Outside a string: follow the depth, and note what the next string is.
+        !inside {
+            gsub(/[ \t\r\n]+/, " ")
+            if (NR == 1 ? $0 !~ /^ ?[{]/ : depth == 0) bad = 1
+            depth += gsub(/[{[]/, "&") - gsub(/[]}]/, "&")
+            if (mode == "text") print
+            last = $0
+            sub(/ $/, "", last)
+            last = substr(last, length(last))
+            inside = 1
+            is_name = (depth == 1 && last != ":")
+            drop = (depth == 1 && last == ":" && (name in own))
+            is_cwd = (drop && mode == "cwd" && name == "cwd")
+            keep = (is_name || is_cwd)
+            held = ""
+            if (mode == "text" && !drop) print "\""
+            next
+        }
+        {
+            if (piece($0)) next
+            inside = 0
+            if (mode == "text" && !drop) print "\""
+            if (is_name) name = held
+            if (is_cwd) {
+                if (!bad && !high) { print held; found = 1 }
+                exit
+            }
+        }
+        END {
+            if (mode == "cwd") exit(found ? 0 : 3)
+            exit((!bad && inside && depth == 0) ? 0 : 3)
+        }
+    '
+}
+
+# sm_cwd_from_input <hook json>: the session's folder, or nothing. Fails when the input names none.
+# It is the first "cwd" among the hook's own fields. One inside the data being saved is the user's text.
 sm_cwd_from_input() {
-    # The first "cwd" is the session's own. A later one belongs to the text or fields being saved.
-    flat=$(printf '%s' "$1" | tr '\n' ' ') || return 2
-    printf '%s' "$flat" | sed -n '/"cwd"[[:space:]]*:[[:space:]]*"/{
-s/"cwd"[[:space:]]*:[[:space:]]*"/\
-/
-s/.*\n//
-s/".*//
-s/\\\\/\\/g
-p
-}' || return 2
+    cwd=$(sm_json cwd "$1") || return 2
+    [ -n "$cwd" ] || return 2
+    printf '%b' "$cwd"
 }
 
 # sm_find_marker <dir>: print the path of the nearest off-limits marker at or above <dir>, or nothing.
@@ -37,7 +135,8 @@ sm_find_marker() {
 
 # sm_off_limits <hook json>: print the marker that applies to this session, checking the session's
 # folder from the input, the project folder and the hook's own folder. Nothing printed and status 0 = not off
-# limits. Status 2 = no marker was found, but at least one of those folders could not be checked.
+# limits. Status 2 = no marker was found, but one of those folders could not be checked or the input names no
+# session folder.
 sm_off_limits() {
     looked=0
     seen=""
