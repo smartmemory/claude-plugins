@@ -29,11 +29,15 @@ sm_json() {
             return v
         }
         function byte(b) { return sprintf("\\0%03o", b) }
-        # One character given by its number: for the folder its UTF-8 bytes, for the text something to match on.
+        # One character given by its number: for the folder its UTF-8 bytes, for names and text something to match on.
+        # Only the folder itself can be spoiled by a character no folder name has, not the text around it.
         function character(v) {
-            if (mode == "text") {
-                if (v < 33 || v == 127 || v == 160 || v == 8232 || v == 8233) return " "
-                return v < 127 ? sprintf("%c", v) : "?"
+            if (!is_cwd) {
+                if (v < 33 || v == 127 || v == 160 || v == 8232 || v == 8233 || v == 12288) return " "
+                # The second half of a pair belongs to the character before it.
+                second = (high && v >= 56320 && v < 57344)
+                high = (v >= 55296 && v < 56320)
+                return v < 127 ? sprintf("%c", v) : second ? "" : "?"
             }
             if (v == 0) bad = 1
             if (v >= 55296 && v < 56320) { high = v; return "" }
@@ -52,6 +56,11 @@ sm_json() {
         }
         # A piece of a string. Returns 1 when it ends in a lone backslash: the quote after it is part of the text.
         function piece(s,    n, i, c, v, part) {
+            if (mode == "text") {
+                # The same for characters that are not escaped: one of them is one "?" or a space, in every language setting.
+                gsub(/[\001-\037\177]|\302\240|\342\200[\250\251]|\343\200\200/, " ", s)
+                gsub(/[\300-\377][\200-\277]*/, "?", s)
+            }
             n = split(s, part, /\\/)
             if (n > 0) put(part[1])
             for (i = 2; i <= n; i++) {
@@ -76,6 +85,10 @@ sm_json() {
         # Outside a string: follow the depth, and note what the next string is.
         !inside {
             gsub(/[ \t\r\n]+/, " ")
+            # The quote that ends the last string. A text that is not a name ends its line here, so the quote and the
+            # brackets after it are not counted as part of a password.
+            if (open) print ($0 ~ /^ ?:/ ? "\"" : "\n\"")
+            open = 0
             if (NR == 1 ? $0 !~ /^ ?[{]/ : depth == 0) bad = 1
             depth += gsub(/[{[]/, "&") - gsub(/[]}]/, "&")
             if (mode == "text") print
@@ -88,13 +101,14 @@ sm_json() {
             is_cwd = (drop && mode == "cwd" && name == "cwd")
             keep = (is_name || is_cwd)
             held = ""
+            high = 0
             if (mode == "text" && !drop) print "\""
             next
         }
         {
             if (piece($0)) next
             inside = 0
-            if (mode == "text" && !drop) print "\""
+            open = (mode == "text" && !drop)
             if (is_name) name = held
             if (is_cwd) {
                 if (!bad && !high) { print held; found = 1 }

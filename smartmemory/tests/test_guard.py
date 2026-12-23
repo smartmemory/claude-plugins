@@ -365,6 +365,32 @@ def test_a_folder_name_with_an_escape_is_read_as_it_is(tmp_path, name, ascii_onl
     assert result.returncode == 2 and "is off limits in this folder" in result.stderr
 
 
+@pytest.mark.parametrize("escape", ["\\u0000", "\\ud83d", "\\ude00"])
+def test_a_character_no_folder_name_has_does_not_hide_the_folder_after_it(tmp_path, escape):
+    call = {"tool_input": {"content": "TEXT"}, "cwd": str(tmp_path)}
+    result = raw_guard(tmp_path, json.dumps(call).replace("TEXT", escape))
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_the_folder_is_read_when_the_name_of_its_field_is_escaped(tmp_path):
+    result = raw_guard(tmp_path, json.dumps(hook_input(tmp_path, {"content": "ok"})).replace('"cwd"', '"c\\u0077d"'))
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+@pytest.mark.parametrize("ascii_only", [True, False])
+@pytest.mark.parametrize("word", ["", "yes", "\u4e2d\u6587", "n\u00e9e", "\U0001f600\U0001f600", "no\u00a0ok", "no\u3000ok", "no\u2028ok"])
+def test_a_short_word_after_password_is_counted_by_its_own_characters(tmp_path, word, ascii_only):
+    # Not by its bytes (raw_guard sets no language), nor with the quote and brackets that end the saved text.
+    text = json.dumps(hook_input(tmp_path, {"content": f"password: {word}"}), ensure_ascii=ascii_only)
+    result = raw_guard(tmp_path, text)
+    assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
+
+
+def test_a_password_after_a_line_break_that_is_not_escaped_is_seen(tmp_path):
+    text = json.dumps(hook_input(tmp_path, {"content": "password:TEXT"})).replace("TEXT", "\nsample1234")
+    assert "looks like it contains" in raw_guard(tmp_path, text).stderr
+
+
 def test_the_guard_runs_without_a_json_parser(tmp_path):
     # Only the commands the scripts name are on the path: no jq, no python.
     bin_dir = tmp_path / "bin"

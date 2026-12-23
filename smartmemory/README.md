@@ -35,7 +35,7 @@ Put an empty file named `.smartmemory-off` in a folder:
 touch .smartmemory-off
 ```
 
-In that folder and every folder under it, nothing is saved, changed or deleted in SmartMemory. The plugin checks this on your computer before a save goes out, so it does not depend on the assistant remembering it (the limits are under "What runs on your computer"). Delete the file to turn SmartMemory back on there.
+In that folder and every folder under it, nothing is saved, changed or deleted in SmartMemory. The plugin checks this on your computer before a save goes out, so it does not depend on the assistant remembering it (the limits are under "What runs on your computer"). Switching the workspace or team from Claude Code is refused there too. To undo it, delete the file, or switch from another folder.
 
 ## Passwords and keys
 
@@ -92,5 +92,5 @@ Your memories stay in your account. Manage or delete them in the SmartMemory app
 
 ## Changes
 
-- 0.2.0 (2026-12-24): the local guard now runs before every SmartMemory tool that does more than read (before, a fixed list that missed some, such as retracting or restoring a decision), and on every connection with `smartmemory` in its name. A check that could not run no longer counts as passed: with `block` the call is refused, with any other setting it goes through and the assistant tells you. Passwords and keys that stand after a quote or a line break are found too.
+- 0.2.0 (2026-12-24): the local guard now runs before every SmartMemory tool that does more than read (before, a fixed list that missed some, such as retracting or restoring a decision), and on every connection with `smartmemory` in its name. A check that could not run no longer counts as passed: with `block` the call is refused, with any other setting it goes through and the assistant tells you. Passwords and keys that stand after a quote or a line break are found too. In a folder with a `.smartmemory-off` file, switching the workspace or team from Claude Code is now refused as well: delete that file, or switch from another folder.
 - 0.1.0: first draft. Connection to the SmartMemory service, a usage guide for the assistant, four commands, a session-start note and a local guard for off-limits folders. The password and key check is a setting (`SMARTMEMORY_SECRET_CHECK`: `warn` by default, `block` or `off`).
