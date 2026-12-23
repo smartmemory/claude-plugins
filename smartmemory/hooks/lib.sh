@@ -33,7 +33,7 @@ sm_json() {
         # Only the folder itself can be spoiled by a character no folder name has, not the text around it.
         function character(v) {
             if (!is_cwd) {
-                if (v < 33 || v == 127 || v == 160 || v == 8232 || v == 8233 || v == 12288) return " "
+                if (v < 33 || (v > 8191 && v < 8203) || index(" 127 133 160 5760 8232 8233 8239 8287 12288 ", " " v " ")) return " "
                 # The second half of a pair belongs to the character before it.
                 second = (high && v >= 56320 && v < 57344)
                 high = (v >= 55296 && v < 56320)
@@ -58,7 +58,9 @@ sm_json() {
         function piece(s,    n, i, c, v, part) {
             if (mode == "text") {
                 # The same for characters that are not escaped: one of them is one "?" or a space, in every language setting.
-                gsub(/[\001-\037\177]|\302\240|\342\200[\250\251]|\343\200\200/, " ", s)
+                # Four or more in a row stay four, which is as far as the patterns count, so a long text takes one step.
+                gsub(/[\001-\037\177]|\302[\205\240]|\341\232\200|\342\200[\200-\212\250\251\257]|\342\201\237|\343\200\200/, " ", s)
+                gsub(/[\300-\377][\200-\277]*[\300-\377][\200-\277]*[\300-\377][\200-\277]*[\300-\377][\200-\377]*/, "????", s)
                 gsub(/[\300-\377][\200-\277]*/, "?", s)
             }
             n = split(s, part, /\\/)
@@ -111,7 +113,8 @@ sm_json() {
             open = (mode == "text" && !drop)
             if (is_name) name = held
             if (is_cwd) {
-                if (!bad && !high) { print held; found = 1 }
+                # The shell drops a line break at the end of a name, and the folder would be mistaken for another.
+                if (!bad && !high && held !~ /\\0012$/) { print held; found = 1 }
                 exit
             }
         }

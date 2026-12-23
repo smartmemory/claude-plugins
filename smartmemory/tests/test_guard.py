@@ -372,13 +372,21 @@ def test_a_character_no_folder_name_has_does_not_hide_the_folder_after_it(tmp_pa
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
 
+def test_a_marked_folder_is_not_mistaken_for_one_without_the_line_break_that_ends_its_name(tmp_path):
+    (tmp_path / "a").mkdir()
+    (tmp_path / "a\n").mkdir()
+    (tmp_path / "a\n" / ".smartmemory-off").touch()
+    result = raw_guard(tmp_path, json.dumps(hook_input(tmp_path / "a\n", {"content": "ok"})))
+    assert result.returncode == 2 and "could not check whether this folder is off limits" in result.stderr
+
+
 def test_the_folder_is_read_when_the_name_of_its_field_is_escaped(tmp_path):
     result = raw_guard(tmp_path, json.dumps(hook_input(tmp_path, {"content": "ok"})).replace('"cwd"', '"c\\u0077d"'))
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
 
 @pytest.mark.parametrize("ascii_only", [True, False])
-@pytest.mark.parametrize("word", ["", "yes", "\u4e2d\u6587", "n\u00e9e", "\U0001f600\U0001f600", "no\u00a0ok", "no\u3000ok", "no\u2028ok"])
+@pytest.mark.parametrize("word", ["", "yes", "\u4e2d\u6587", "n\u00e9e", "\U0001f600\U0001f600", "no\u00a0ok", "no\u3000ok", "no\u2028ok", "no\u202f!"])
 def test_a_short_word_after_password_is_counted_by_its_own_characters(tmp_path, word, ascii_only):
     # Not by its bytes (raw_guard sets no language), nor with the quote and brackets that end the saved text.
     text = json.dumps(hook_input(tmp_path, {"content": f"password: {word}"}), ensure_ascii=ascii_only)
