@@ -74,7 +74,7 @@ Three settings, set as environment variables in your Claude Code settings file (
 Two small shell scripts, both readable in the `hooks` folder:
 
 - `session-start.sh` prints the short note above at the start of a session. It reads only your settings, looks for a `.smartmemory-off` file, and looks in your Claude Code configuration files for an older SmartMemory connection.
-- `guard.sh` runs before each SmartMemory save, change or delete. It refuses it in an off-limits folder, and checks it for passwords and keys as your `SMARTMEMORY_SECRET_CHECK` setting says.
+- `guard.sh` runs before every SmartMemory tool except the ones that only read, so a tool that is new or unknown to it is checked too. This covers any connection with `smartmemory` in its name, not only the one this plugin adds (the separate SmartMemory CRM connection is left alone). It refuses the call in an off-limits folder, and checks it for passwords and keys as your `SMARTMEMORY_SECRET_CHECK` setting says. If it cannot do one of these checks (for example, the session's folder was deleted), it refuses the call when the setting is `block`, and otherwise lets it through and the assistant tells you.
 
 Neither script connects to the network. All memory calls go through the `smartmemory` connection to your own account at `https://mcp.smartmemory.ai/mcp`.
 
@@ -92,4 +92,5 @@ Your memories stay in your account. Manage or delete them in the SmartMemory app
 
 ## Changes
 
+- 0.2.0 (2026-12-24): the local guard now runs before every SmartMemory tool that does more than read (before, a fixed list that missed some, such as retracting or restoring a decision), and on every connection with `smartmemory` in its name. A check that could not run no longer counts as passed: with `block` the call is refused, with any other setting it goes through and the assistant tells you.
 - 0.1.0: first draft. Connection to the SmartMemory service, a usage guide for the assistant, four commands, a session-start note and a local guard for off-limits folders. The password and key check is a setting (`SMARTMEMORY_SECRET_CHECK`: `warn` by default, `block` or `off`).

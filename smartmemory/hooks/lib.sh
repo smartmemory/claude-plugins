@@ -4,37 +4,55 @@
 # The marker file that turns SmartMemory saves off for a folder and every folder under it.
 SM_OFF_MARKER=".smartmemory-off"
 
-# sm_cwd_from_input <hook json>: the "cwd" field of the hook input, or nothing.
+# sm_cwd_from_input <hook json>: the "cwd" field of the hook input, or nothing. Fails when it could not be read.
 sm_cwd_from_input() {
-    printf '%s' "$1" | tr '\n' ' ' | sed -n 's/.*"cwd"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+    # The first "cwd" is the session's own. A later one belongs to the text or fields being saved.
+    flat=$(printf '%s' "$1" | tr '\n' ' ') || return 2
+    printf '%s' "$flat" | sed -n '/"cwd"[[:space:]]*:[[:space:]]*"/{
+s/"cwd"[[:space:]]*:[[:space:]]*"/\
+/
+s/.*\n//
+s/".*//
+s/\\\\/\\/g
+p
+}' || return 2
 }
 
 # sm_find_marker <dir>: print the path of the nearest off-limits marker at or above <dir>, or nothing.
+# Returns 2 when a folder was named and could not be looked at, which is not the same as "no marker".
 sm_find_marker() {
     d="$1"
     [ -n "$d" ] || return 0
-    [ -d "$d" ] || return 0
-    d=$(cd "$d" 2>/dev/null && pwd -P) || return 0
+    d=$(cd "$d" 2>/dev/null && pwd -P) || return 2
     while :; do
         if [ -e "$d/$SM_OFF_MARKER" ]; then
             printf '%s\n' "$d/$SM_OFF_MARKER"
             return 0
         fi
         [ "$d" = "/" ] && return 0
-        d=$(dirname "$d")
+        d=${d%/*}
+        [ -n "$d" ] || d=/
     done
 }
 
 # sm_off_limits <hook json>: print the marker that applies to this session, checking the session's
-# folder from the input, the project folder and the hook's own folder. Nothing printed = not off limits.
+# folder from the input, the project folder and the hook's own folder. Nothing printed and status 0 = not off
+# limits. Status 2 = no marker was found, but at least one of those folders could not be checked.
 sm_off_limits() {
-    for dir in "$(sm_cwd_from_input "$1")" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
-        m=$(sm_find_marker "$dir")
+    looked=0
+    seen=""
+    session=$(sm_cwd_from_input "$1") || looked=2
+    for dir in "$session" "${CLAUDE_PROJECT_DIR:-}" "$PWD"; do
+        # The three are usually the same folder: look once.
+        [ "$dir" = "$seen" ] && continue
+        seen="$dir"
+        m=$(sm_find_marker "$dir") || looked=2
         if [ -n "$m" ]; then
             printf '%s\n' "$m"
             return 0
         fi
     done
+    return $looked
 }
 
 # The address of the SmartMemory service this plugin connects to. A connection outside the plugin with the

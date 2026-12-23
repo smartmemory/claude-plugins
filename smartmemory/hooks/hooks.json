@@ -1,5 +1,5 @@
 {
-  "description": "SmartMemory: a session-start reminder to load project memory, and a local guard that refuses SmartMemory saves in folders marked off limits and checks saves for passwords and keys (warn, block or off, per the user's setting). Neither hook sends anything over the network.",
+  "description": "SmartMemory: a session-start reminder to load project memory, and a local guard that, for every SmartMemory tool that does more than read, refuses the call in folders marked off limits and checks it for passwords and keys (warn, block or off, per the user's setting). Neither hook sends anything over the network.",
   "hooks": {
     "SessionStart": [
       {
@@ -14,7 +14,7 @@
     ],
     "PreToolUse": [
       {
-        "matcher": "^mcp__(plugin_smartmemory_)?smartmemory__(memory_save|memory_save_conversation|memory_save_document|memory_update|memory_supersede|memory_delete|memory_feedback|decision_create|decision_supersede|review_queue_settle|code_upload|create_workspace|agent_set_recall_profile)$",
+        "matcher": "^mcp__(?!.*__(?:agent_evaluation_get|agent_get_recall_profile|code_blame|code_dead_code|code_dependencies|code_effects|code_read_transcript|code_search|decision_effects|decision_find_conflicts|decision_get|decision_history|decision_list|decision_provenance|decision_search|decision_sites|dev_load_context|dev_query_decisions|evolution_dream|evolution_status|get_working_context|insight_health|insight_maintenance_status|insight_plugins|insight_reflect|list_workspaces|memory_anchor_check_drift|memory_anchor_list|memory_ask|memory_audit_verify|memory_check_failure|memory_explain|memory_get|memory_get_violation_patterns|memory_list|memory_plan_active|memory_plan_get|memory_policy_bundle|memory_recall|memory_recall_pack|memory_search|memory_search_advanced|memory_search_by_metadata|memory_stats|pattern_get|pattern_list|pattern_query|peer_chat|procedure_get|procedure_list|read_around|reasoning_challenge|reasoning_extract_trace|reasoning_fuzzy_confidence|reasoning_proof_tree|reasoning_query|reasoning_query_traces|review_approval_get|review_queue_list|supersession_policy_get|transcript_search|transcript_status|whoami|zettel_backlinks|zettel_clusters|zettel_connections|zettel_discover)$)(?!(?:claude_ai_)?[Ss][Mm][Aa][Rr][Tt][-_]?[Mm][Ee][Mm][Oo][Rr][Yy][-_][Cc][Rr][Mm]__).*[Ss][Mm][Aa][Rr][Tt][-_]?[Mm][Ee][Mm][Oo][Rr][Yy].*__.+$",
         "hooks": [
           {
             "type": "command",
