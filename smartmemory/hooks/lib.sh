@@ -33,13 +33,13 @@ sm_json() {
         # Only the folder itself can be spoiled by a character no folder name has, not the text around it.
         function character(v) {
             if (!is_cwd) {
-                if (v < 33 || (v > 8191 && v < 8203) || index(" 127 133 160 5760 8232 8233 8239 8287 12288 ", " " v " ")) return " "
-                # The second half of a pair belongs to the character before it.
+                # The second half of a pair belongs to the character right before it.
                 second = (high && v >= 56320 && v < 57344)
                 high = (v >= 55296 && v < 56320)
+                if (v < 33 || (v > 8191 && v < 8203) || index(" 127 133 160 5760 8232 8233 8239 8287 12288 ", " " v " ")) return " "
                 return v < 127 ? sprintf("%c", v) : second ? "" : "?"
             }
-            if (v == 0) bad = 1
+            if (v == 0 || (high && (v < 56320 || v > 57343))) bad = 1
             if (v >= 55296 && v < 56320) { high = v; return "" }
             if (high && v >= 56320 && v < 57344) {
                 v = 65536 + (high - 55296) * 1024 + v - 56320
@@ -49,6 +49,11 @@ sm_json() {
             if (v < 2048) return byte(192 + int(v / 64)) byte(128 + v % 64)
             if (v < 65536) return byte(224 + int(v / 4096)) byte(128 + int(v / 64) % 64) byte(128 + v % 64)
             return byte(240 + int(v / 262144)) byte(128 + int(v / 4096) % 64) byte(128 + int(v / 64) % 64) byte(128 + v % 64)
+        }
+        # Something else came after the first half of a pair, so its second half can no longer follow.
+        function alone() {
+            if (high && is_cwd) bad = 1
+            high = 0
         }
         function put(s) {
             if (keep) held = held s
@@ -67,6 +72,7 @@ sm_json() {
             if (n > 0) put(part[1])
             for (i = 2; i <= n; i++) {
                 c = substr(part[i], 1, 1)
+                if (c != "u") alone()
                 if (c == "") {
                     if (i == n) { put("\""); return 1 }
                     put(mode == "cwd" ? "\\\\" : "\\")
@@ -75,6 +81,7 @@ sm_json() {
                     v = hex(substr(part[i], 2, 4))
                     if (v < 0) bad = 1
                     else put(character(v))
+                    if (length(part[i]) > 5) alone()
                     put(substr(part[i], 6))
                 } else {
                     v = index("btnfr", c)

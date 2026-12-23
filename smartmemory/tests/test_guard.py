@@ -372,6 +372,23 @@ def test_a_character_no_folder_name_has_does_not_hide_the_folder_after_it(tmp_pa
     assert (result.returncode, result.stdout, result.stderr) == (0, "", "")
 
 
+def test_half_a_pair_is_not_joined_to_the_other_half_later_in_the_text(tmp_path):
+    # Each half is a character of its own when something stands between them: four after "password:", not three.
+    for between in ("x ", "\\n", '\\"'):
+        content = "\\ud83d" + between + "password: no\\ude00!"
+        text = json.dumps(hook_input(tmp_path, {"content": "TEXT"})).replace("TEXT", content)
+        result = raw_guard(tmp_path, text)
+        assert result.returncode == 2 and "looks like it contains" in result.stderr, between
+
+
+@pytest.mark.parametrize("name", ["a\\ud83db\\ude00", "ab\\ud83d\\ud83d\\ude00", "ab\\ud83d\\/..\\/ab\\ud83d\\ude00"])
+def test_a_folder_name_with_half_a_pair_is_not_read_as_another_folder(tmp_path, name):
+    (tmp_path / "ab\U0001f600").mkdir()
+    text = json.dumps(hook_input(tmp_path / "NAME", {"content": "ok"})).replace("NAME", name)
+    result = raw_guard(tmp_path, text)
+    assert result.returncode == 2 and "could not check whether this folder is off limits" in result.stderr
+
+
 def test_a_marked_folder_is_not_mistaken_for_one_without_the_line_break_that_ends_its_name(tmp_path):
     (tmp_path / "a").mkdir()
     (tmp_path / "a\n").mkdir()
